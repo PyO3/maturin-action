@@ -251,7 +251,7 @@ const DEFAULT_CONTAINERS: Record<
     },
     'riscv64gc-unknown-linux-musl': {
       auto: 'quay.io/pypa/musllinux_1_2_riscv64:latest',
-      'musllinux_1_2': 'quay.io/pypa/manylinux_1_2_riscv64:latest',
+      musllinux_1_2: 'quay.io/pypa/manylinux_1_2_riscv64:latest'
     }
   }
 }
@@ -1853,12 +1853,7 @@ async function innerMain(): Promise<void> {
     }
   } finally {
     if (cacheProvider === 'kache' && kacheTag) {
-      await saveKacheCache(
-        kacheStoreDir,
-        kacheTag,
-        target,
-        kacheRestoredKey
-      )
+      await saveKacheCache(kacheStoreDir, kacheTag, target, kacheRestoredKey)
     }
   }
 }
