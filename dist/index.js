@@ -110261,7 +110261,7 @@ const DEFAULT_CONTAINERS = {
         },
         'riscv64gc-unknown-linux-musl': {
             auto: 'quay.io/pypa/musllinux_1_2_riscv64:latest',
-            musllinux_1_2: 'quay.io/pypa/manylinux_1_2_riscv64:latest'
+            musllinux_1_2: 'quay.io/pypa/musllinux_1_2_riscv64:latest'
         }
     }
 };
