@@ -27,6 +27,8 @@ jobs:
         run: npm install
       - name: lint JavaScript
         run: npm run lint
+      - name: unit tests
+        run: npm test
       - name: check formatting
         run: npm run format-check
       - name: check dist is up to date

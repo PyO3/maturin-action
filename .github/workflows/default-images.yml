@@ -1,0 +1,36 @@
+name: Default Images
+on:
+  pull_request:
+    paths:
+      - src/containers.ts
+      - .github/workflows/default-images.yml
+  schedule:
+    # Catch images removed upstream
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check default images exist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: inspect every default image
+        run: |
+          fail=0
+          for image in $(grep -oE "'[a-z0-9.]+/[^' ]+:[^' ]+'" src/containers.ts | tr -d "'" | sort -u); do
+            for attempt in 1 2 3; do
+              if docker manifest inspect "$image" > /dev/null; then
+                echo "ok $image"
+                continue 2
+              fi
+              sleep $((attempt * 10))
+            done
+            echo "::error::default image $image not found"
+            fail=1
+          done
+          exit $fail

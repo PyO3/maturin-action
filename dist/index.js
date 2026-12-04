@@ -109184,6 +109184,174 @@ const src_exec_exec = async (command, args = [], silent) => {
     };
 };
 
+;// CONCATENATED MODULE: ./src/containers.ts
+const DEFAULT_TARGET = {
+    x64: 'x86_64-unknown-linux-gnu',
+    arm64: 'aarch64-unknown-linux-gnu',
+    riscv64: 'riscv64gc-unknown-linux-gnu'
+};
+const CROSS_COMMON = {
+    'x86_64-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl'
+    },
+    'i686-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl'
+    },
+    'aarch64-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl'
+    },
+    'arm-unknown-linux-musleabihf': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf'
+    },
+    'armv7-unknown-linux-musleabihf': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf'
+    },
+    'powerpc64-unknown-linux-gnu': {
+        auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
+        '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
+        '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64'
+    },
+    'powerpc64le-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl'
+    },
+    'riscv64gc-unknown-linux-gnu': {
+        auto: 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
+        '2_31': 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
+        '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
+    },
+    'riscv64gc-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
+        musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl'
+    },
+    'loongarch64-unknown-linux-gnu': {
+        auto: 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64',
+        '2_36': 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64'
+    },
+    'loongarch64-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl'
+    }
+};
+const DEFAULT_CONTAINERS = {
+    x64: {
+        ...CROSS_COMMON,
+        'x86_64-unknown-linux-gnu': {
+            auto: 'quay.io/pypa/manylinux2014_x86_64:latest',
+            '2010': 'quay.io/pypa/manylinux2010_x86_64:latest',
+            '2_12': 'quay.io/pypa/manylinux2010_x86_64:latest',
+            '2014': 'quay.io/pypa/manylinux2014_x86_64:latest',
+            '2_17': 'quay.io/pypa/manylinux2014_x86_64:latest',
+            '2_24': 'quay.io/pypa/manylinux_2_24_x86_64:latest',
+            '2_28': 'quay.io/pypa/manylinux_2_28_x86_64:latest',
+            '2_34': 'quay.io/pypa/manylinux_2_34_x86_64:latest'
+        },
+        'i686-unknown-linux-gnu': {
+            auto: 'quay.io/pypa/manylinux2014_i686:latest',
+            '2010': 'quay.io/pypa/manylinux2010_i686:latest',
+            '2_12': 'quay.io/pypa/manylinux2010_i686:latest',
+            '2014': 'quay.io/pypa/manylinux2014_i686:latest',
+            '2_17': 'quay.io/pypa/manylinux2014_i686:latest',
+            '2_24': 'quay.io/pypa/manylinux_2_24_i686:latest',
+            '2_28': 'quay.io/pypa/manylinux_2_28_i686:latest',
+            '2_34': 'quay.io/pypa/manylinux_2_34_i686:latest'
+        },
+        'aarch64-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
+            '2_24': 'messense/manylinux_2_24-cross:aarch64',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:aarch64'
+        },
+        'armv7-unknown-linux-gnueabihf': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2_24': 'messense/manylinux_2_24-cross:armv7',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:armv7'
+        },
+        'powerpc64le-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2_24': 'messense/manylinux_2_24-cross:ppc64le',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le'
+        },
+        's390x-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2_24': 'messense/manylinux_2_24-cross:s390x',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:s390x'
+        }
+    },
+    arm64: {
+        ...CROSS_COMMON,
+        'x86_64-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:x86_64'
+        },
+        'i686-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:i686',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:i686',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:i686'
+        },
+        'aarch64-unknown-linux-gnu': {
+            auto: 'quay.io/pypa/manylinux2014_aarch64:latest',
+            '2014': 'quay.io/pypa/manylinux2014_aarch64:latest',
+            '2_17': 'quay.io/pypa/manylinux2014_aarch64:latest',
+            '2_28': 'quay.io/pypa/manylinux_2_28_aarch64:latest',
+            '2_34': 'quay.io/pypa/manylinux_2_34_aarch64:latest'
+        },
+        'armv7-unknown-linux-gnueabihf': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:armv7'
+        },
+        'powerpc64le-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le'
+        },
+        's390x-unknown-linux-gnu': {
+            auto: 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
+            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:s390x'
+        }
+    },
+    riscv64: {
+        'riscv64gc-unknown-linux-gnu': {
+            auto: 'quay.io/pypa/manylinux_2_39_riscv64:latest',
+            '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
+        },
+        'riscv64gc-unknown-linux-musl': {
+            auto: 'quay.io/pypa/musllinux_1_2_riscv64:latest',
+            musllinux_1_2: 'quay.io/pypa/musllinux_1_2_riscv64:latest'
+        }
+    }
+};
+function defaultImage(arch, target, key) {
+    var _a, _b;
+    return (_b = (_a = DEFAULT_CONTAINERS[arch]) === null || _a === void 0 ? void 0 : _a[target || DEFAULT_TARGET[arch]]) === null || _b === void 0 ? void 0 : _b[key];
+}
+
 ;// CONCATENATED MODULE: ./node_modules/@actions/tool-cache/lib/manifest.js
 var manifest_awaiter = (undefined && undefined.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -110040,6 +110208,7 @@ const promises_namespaceObject = __WEBPACK_EXTERNAL_createRequire(import.meta.ur
 
 
 
+
 function getKacheEngine(dir) {
     for (const name of ['kache-engine', 'kache-engine.exe']) {
         const engine = external_path_.join(dir, name);
@@ -110054,218 +110223,6 @@ const AUTH = !TOKEN ? undefined : `token ${TOKEN}`;
 const IS_MACOS = process.platform === 'darwin';
 const src_IS_WINDOWS = process.platform === 'win32';
 const IS_LINUX = process.platform === 'linux';
-const DEFAULT_TARGET = {
-    x64: 'x86_64-unknown-linux-gnu',
-    arm64: 'aarch64-unknown-linux-gnu',
-    riscv64: 'riscv64gc-unknown-linux-gnu'
-};
-const DEFAULT_CONTAINERS = {
-    x64: {
-        'x86_64-unknown-linux-gnu': {
-            auto: 'quay.io/pypa/manylinux2014_x86_64:latest',
-            '2010': 'quay.io/pypa/manylinux2010_x86_64:latest',
-            '2_12': 'quay.io/pypa/manylinux2010_x86_64:latest',
-            '2014': 'quay.io/pypa/manylinux2014_x86_64:latest',
-            '2_17': 'quay.io/pypa/manylinux2014_x86_64:latest',
-            '2_24': 'quay.io/pypa/manylinux_2_24_x86_64:latest',
-            '2_28': 'quay.io/pypa/manylinux_2_28_x86_64:latest',
-            '2_34': 'quay.io/pypa/manylinux_2_34_x86_64:latest'
-        },
-        'x86_64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl'
-        },
-        'i686-unknown-linux-gnu': {
-            auto: 'quay.io/pypa/manylinux2014_i686:latest',
-            '2010': 'quay.io/pypa/manylinux2010_i686:latest',
-            '2_12': 'quay.io/pypa/manylinux2010_i686:latest',
-            '2014': 'quay.io/pypa/manylinux2014_i686:latest',
-            '2_17': 'quay.io/pypa/manylinux2014_i686:latest',
-            '2_24': 'quay.io/pypa/manylinux_2_24_i686:latest',
-            '2_28': 'quay.io/pypa/manylinux_2_28_i686:latest',
-            '2_34': 'quay.io/pypa/manylinux_2_34_i686:latest'
-        },
-        'i686-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl'
-        },
-        'aarch64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:aarch64',
-            '2_24': 'messense/manylinux_2_24-cross:aarch64',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:aarch64'
-        },
-        'aarch64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl'
-        },
-        'arm-unknown-linux-musleabihf': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf'
-        },
-        'armv7-unknown-linux-gnueabihf': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2_24': 'messense/manylinux_2_24-cross:armv7',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:armv7'
-        },
-        'armv7-unknown-linux-musleabihf': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf'
-        },
-        'powerpc64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64'
-        },
-        'powerpc64le-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2_24': 'messense/manylinux_2_24-cross:ppc64le',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le'
-        },
-        'powerpc64le-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl'
-        },
-        's390x-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2_24': 'messense/manylinux_2_24-cross:s390x',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:s390x'
-        },
-        'riscv64gc-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
-            '2_31': 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
-            '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
-        },
-        'riscv64gc-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl'
-        },
-        'loongarch64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64',
-            '2_36': 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64'
-        },
-        'loongarch64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl'
-        }
-    },
-    arm64: {
-        'x86_64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:x86_64',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:x86_64'
-        },
-        'x86_64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:x86_64-musl'
-        },
-        'i686-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:i686',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:i686',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:i686'
-        },
-        'i686-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl'
-        },
-        'aarch64-unknown-linux-gnu': {
-            auto: 'quay.io/pypa/manylinux2014_aarch64:latest',
-            '2014': 'quay.io/pypa/manylinux2014_aarch64:latest',
-            '2_17': 'quay.io/pypa/manylinux2014_aarch64:latest',
-            '2_28': 'quay.io/pypa/manylinux_2_28_aarch64:latest',
-            '2_34': 'quay.io/pypa/manylinux_2_34_aarch64:latest'
-        },
-        'aarch64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl'
-        },
-        'arm-unknown-linux-musleabihf': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf'
-        },
-        'armv7-unknown-linux-gnueabihf': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:armv7',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:armv7'
-        },
-        'armv7-unknown-linux-musleabihf': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf'
-        },
-        'powerpc64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64'
-        },
-        'powerpc64le-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64le',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le'
-        },
-        'powerpc64le-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl'
-        },
-        's390x-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2014': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:s390x',
-            '2_28': 'ghcr.io/rust-cross/manylinux_2_28-cross:s390x'
-        },
-        'riscv64gc-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
-            '2_31': 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
-            '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
-        },
-        'riscv64gc-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
-            musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl'
-        },
-        'loongarch64-unknown-linux-gnu': {
-            auto: 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64',
-            '2_36': 'ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64'
-        },
-        'loongarch64-unknown-linux-musl': {
-            auto: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl',
-            musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl'
-        }
-    },
-    riscv64: {
-        'riscv64gc-unknown-linux-gnu': {
-            auto: 'quay.io/pypa/manylinux_2_39_riscv64:latest',
-            '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
-        },
-        'riscv64gc-unknown-linux-musl': {
-            auto: 'quay.io/pypa/musllinux_1_2_riscv64:latest',
-            musllinux_1_2: 'quay.io/pypa/musllinux_1_2_riscv64:latest'
-        }
-    }
-};
-const DEFAULT_CONTAINER = DEFAULT_CONTAINERS[process.arch][DEFAULT_TARGET[process.arch]];
 const TARGET_ALIASES = {
     darwin: {
         x64: 'x86_64-apple-darwin',
@@ -110601,14 +110558,14 @@ async function installMaturin(tag) {
     }
 }
 async function getDockerContainer(target, manylinux, container) {
-    var _a;
     if (container.length === 0 ||
         container === 'on' ||
         container === 'auto' ||
         container === 'true') {
         container =
-            ((_a = DEFAULT_CONTAINERS[process.arch][target]) === null || _a === void 0 ? void 0 : _a[manylinux]) ||
-                DEFAULT_CONTAINER[manylinux];
+            defaultImage(process.arch, target, manylinux) ||
+                defaultImage(process.arch, '', manylinux) ||
+                '';
     }
     return container;
 }
@@ -110642,12 +110599,10 @@ async function dockerPull(image) {
     }
 }
 async function dockerBuild(container, maturinRelease, hostHomeMount, args) {
-    var _a;
     const target = getRustTarget(args);
     const rustToolchain = (await getRustToolchain(args)) || 'stable';
     const dockerArgs = parseArgsStringToArgv(getInput('docker-options') || '');
     const cacheProvider = getCacheProvider();
-    const targetOrHostTriple = target ? target : DEFAULT_TARGET[process.arch];
     let image;
     if (container.startsWith('ghcr.io/pyo3/maturin') ||
         container.startsWith('konstin2/maturin')) {
@@ -110659,12 +110614,11 @@ async function dockerBuild(container, maturinRelease, hostHomeMount, args) {
             dockerArgs.push('--entrypoint', '/bin/bash');
         }
     }
-    else if (!container.includes(':') &&
-        ((_a = DEFAULT_CONTAINERS[process.arch][targetOrHostTriple]) === null || _a === void 0 ? void 0 : _a[container])) {
-        image = DEFAULT_CONTAINERS[process.arch][targetOrHostTriple][container];
-    }
     else {
-        image = container;
+        image =
+            (!container.includes(':') &&
+                defaultImage(process.arch, target, container)) ||
+                container;
     }
     const imageExists = (await exec_exec('docker', ['inspect', '--type=image', image], {
         silent: true,
