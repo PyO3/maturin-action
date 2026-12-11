@@ -27,9 +27,6 @@ const HOST_ARCH: Record<string, string[]> = {
   riscv64: ['riscv64']
 }
 
-// Native images for another architecture, which need QEMU (see README.md)
-const NEEDS_QEMU = new Set(['quay.io/pypa/manylinux_2_39_riscv64:latest'])
-
 type ParsedImage = {
   policy?: string // undefined: one image for every musllinux policy
   arch: string
@@ -112,10 +109,10 @@ test('images are for the target architecture', () => {
   }
 })
 
-test('native images run on the host without QEMU, unless known', () => {
+test('native images run on the host without QEMU', () => {
   for (const {what, host, image} of entries) {
     const {arch, native} = parseImage(image)
-    if (!native || NEEDS_QEMU.has(image)) continue
+    if (!native) continue
     assert.ok(HOST_ARCH[host], `add ${host} to HOST_ARCH`)
     assert.ok(HOST_ARCH[host].includes(arch), what)
   }
