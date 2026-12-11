@@ -1,0 +1,11 @@
+{
+  // tsc emits ESM without rewriting import paths, so anything tested here
+  // must be importable by Node as-is: test files import '../src/foo.js',
+  // and the modules under test must not use extensionless imports.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "build-test",
+    "rootDir": "."
+  },
+  "include": ["src/containers.ts", "__tests__/*.ts"]
+}

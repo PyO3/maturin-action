@@ -104,3 +104,6 @@ typings/
 
 # Rust outputs
 target/
+
+# Unit test build output
+build-test/
