@@ -240,6 +240,37 @@ jobs:
           args: -m maturin/test-crates/pyo3-pure/Cargo.toml
           manylinux: 'auto'
           sccache: 'true'
+      # The runner's glibc and the manylinux_2_28 image are newer than 2.17, so
+      # the manylinux_2_17 wheels need cargo-portable's glibc stubs.
+      - name: maturin build with cargo-portable on host
+        if: ${{ !startsWith(matrix.os, 'windows') }}
+        uses: ./
+        with:
+          rust-toolchain: ${{ matrix.toolchain }}
+          args: -m maturin/test-crates/pyo3-pure/Cargo.toml
+          manylinux: '2_17'
+          container: 'off'
+          cargo-portable: 'true'
+      - name: maturin build with cargo-portable and sccache in manylinux_2_28
+        if: startsWith(matrix.os, 'ubuntu')
+        uses: ./
+        with:
+          rust-toolchain: ${{ matrix.toolchain }}
+          args: -m maturin/test-crates/pyo3-mixed/Cargo.toml -i python3.10
+          manylinux: '2_17'
+          container: '2_28'
+          cargo-portable: 'true'
+          sccache: 'true'
+      - name: maturin build with cargo-portable for musllinux
+        if: matrix.os == 'ubuntu-24.04'
+        uses: ./
+        with:
+          rust-toolchain: ${{ matrix.toolchain }}
+          target: aarch64-unknown-linux-musl
+          args: -m maturin/test-crates/pyo3-pure/Cargo.toml
+          manylinux: 'musllinux_1_2'
+          container: 'off'
+          cargo-portable: 'true'
 
   test-manylinux:
     name: Manylinux Test Suite

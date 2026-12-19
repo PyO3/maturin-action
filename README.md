@@ -55,6 +55,7 @@ take a look at the following examples:
 | kache               |    No    | Enable [kache](https://github.com/kunobi-ninja/kache) for faster builds. Equivalent to `cache: kache`              | boolean | Defaults to `false`                                                                                                                |
 | kache-version       |    No    | kache release to install when kache is enabled, like `v0.19.0`. Defaults to the latest GitHub release              | string  |                                                                                                                                    |
 | before-script-linux |    No    | Script to run before the maturin command on Linux                                                                  | string  |                                                                                                                                    |
+| cargo-portable      |    No    | Build with the C compiler and linker of [cargo-portable](#cargo-portable): `true` or a version like `0.8.0`        | string  | Defaults to `false`                                                                                                                |
 
 
 ## `manylinux` Docker container
@@ -119,6 +120,32 @@ so if you want to build for certain Python version for Linux, use `-i pythonX.Y`
 
 To build for every available interpreter at once — including the free-threaded builds — use
 `--find-interpreter`; see [Free-threaded CPython](#free-threaded-cpython) below.
+
+## cargo-portable
+
+With `cargo-portable: true`, or a version like `cargo-portable: 0.8.0`, the build gets its C compiler and linker from
+[cargo-portable](https://github.com/messense/cargo-portable): Clang, rust-lld and libc stubs for the target. The action
+installs cargo-portable, checks its build provenance attestation with `gh` (or only the release checksum where `gh` isn't
+installed) and runs `cargo portable env` before maturin, in the manylinux container or on the host. In the container it
+runs after `before-script-linux`, so the script can export `CLANG` or other cargo-portable variables.
+
+For glibc targets the `manylinux` version selects the glibc stubs, so `manylinux: 2_17` links against glibc 2.17 in a newer
+container or on the runner itself. Other values, like `auto`, keep cargo-portable's default for the target. The variables
+cargo-portable sets are scoped to the target, and the ones you set, like `CFLAGS_<target>`, still reach the build.
+
+```yaml
+- uses: PyO3/maturin-action@v1
+  with:
+    target: aarch64-unknown-linux-gnu
+    manylinux: 2_17
+    container: off
+    cargo-portable: true
+    args: --release
+```
+
+cargo-portable runs on Linux and macOS runners, and Docker builds need a glibc-based image of the runner's architecture.
+It bundles Clang on x86_64 and aarch64 runners. Since cargo-portable and `--zig` both provide the C compiler and linker,
+the action fails when both are enabled.
 
 ## Free-threaded CPython
 

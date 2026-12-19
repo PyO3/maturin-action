@@ -4,6 +4,7 @@ import * as exec from '@actions/exec'
 import * as glob from '@actions/glob'
 import * as mexec from './exec'
 import {defaultImage} from './containers'
+import {cargoPortableTarget} from './cargo-portable'
 import * as path from 'path'
 import * as tc from '@actions/tool-cache'
 import * as os from 'os'
@@ -684,6 +685,22 @@ async function dockerBuild(
       'echo "::endgroup::"'
     )
   }
+  const cargoPortableVersion = getCargoPortableVersion()
+  let cargoPortableExe = ''
+  if (cargoPortableVersion) {
+    core.startGroup('Install cargo-portable')
+    cargoPortableExe = await installCargoPortable(cargoPortableVersion)
+    await exec.exec(cargoPortableExe, ['--version'])
+    core.endGroup()
+    const envArgs = getCargoPortableEnvArgs(args, target)
+    commands.push(
+      'echo "::group::Set up cargo-portable"',
+      `cargo_portable_env="$(cargo-portable portable env ${envArgs.join(' ')})"`,
+      'echo "$cargo_portable_env"',
+      'eval "$cargo_portable_env"',
+      'echo "::endgroup::"'
+    )
+  }
 
   commands.push(`maturin ${args.join(' ')}`)
   if (cacheProvider === 'sccache') {
@@ -771,6 +788,14 @@ async function dockerBuild(
       dockerVolumes.push('-v')
       dockerVolumes.push(`${hostKacheEngine}:/usr/local/bin/kache-engine`)
     }
+  }
+
+  if (cargoPortableExe) {
+    const hostCargoPortableExe = path.join(hostHomeMount, cargoPortableExe)
+    dockerVolumes.push('-v')
+    dockerVolumes.push(
+      `${hostCargoPortableExe}:/usr/local/bin/cargo-portable:ro`
+    )
   }
 
   // forward ssh agent
@@ -1293,6 +1318,199 @@ async function saveKacheCache(
 }
 
 /**
+ * cargo-portable version from the `cargo-portable` input: `latest` for
+ * `true`, or undefined when it's disabled
+ */
+function getCargoPortableVersion(): string | undefined {
+  const input = core.getInput('cargo-portable').trim().toLowerCase()
+  if (!input || input === 'false') {
+    return undefined
+  }
+  if (input === 'true') {
+    return 'latest'
+  }
+  const version = input.replace(/^v/, '')
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error(
+      `Invalid cargo-portable input '${input}'. Use true, false, or a version like 0.8.0.`
+    )
+  }
+  return version
+}
+
+async function resolveCargoPortableVersion(version: string): Promise<string> {
+  if (version !== 'latest') {
+    return version
+  }
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'maturin-action'
+  }
+  if (AUTH) {
+    headers.Authorization = AUTH
+  }
+  const response = await fetch(
+    'https://api.github.com/repos/messense/cargo-portable/releases/latest',
+    {headers}
+  )
+  if (!response.ok) {
+    throw new Error(
+      `Failed to look up the latest cargo-portable release: HTTP ${response.status}`
+    )
+  }
+  const {tag_name: tag} = (await response.json()) as {tag_name?: string}
+  if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) {
+    throw new Error(`Unexpected latest cargo-portable release tag: ${tag}`)
+  }
+  return tag.slice(1)
+}
+
+/**
+ * Host triple of the cargo-portable build for this runner. On Linux it's the
+ * GNU build, which bundles Clang and also runs in the manylinux containers.
+ */
+function cargoPortableHost(): string {
+  return `${maturinArch()}-${IS_MACOS ? 'apple-darwin' : 'unknown-linux-gnu'}`
+}
+
+/**
+ * Check that cargo-portable's release workflow built the archive for the
+ * version's tag through its build provenance attestation. Without gh, it can
+ * only be checked against the release's checksum file.
+ */
+async function verifyCargoPortable(
+  archive: string,
+  url: string,
+  version: string
+): Promise<void> {
+  const env: Record<string, string> = {}
+  for (const [k, v] of Object.entries(process.env)) {
+    if (v !== undefined) {
+      env[k] = v
+    }
+  }
+  if (TOKEN) {
+    env.GH_TOKEN = TOKEN
+  }
+  let exitCode: number
+  try {
+    exitCode = await exec.exec(
+      'gh',
+      [
+        'attestation',
+        'verify',
+        archive,
+        '--repo',
+        'messense/cargo-portable',
+        '--deny-self-hosted-runners',
+        '--cert-identity',
+        `https://github.com/messense/cargo-portable/.github/workflows/release.yml@refs/tags/v${version}`
+      ],
+      {env, ignoreReturnCode: true}
+    )
+  } catch {
+    core.warning(
+      'gh is not installed, so cargo-portable is checked against the checksum file of its release instead of its build provenance attestation'
+    )
+    const checksum = await tc.downloadTool(`${url}.sha256`, undefined, AUTH)
+    const expected = (await fs.readFile(checksum, 'utf8'))
+      .trim()
+      .split(/\s+/)[0]
+    const actual = await sha256(archive)
+    if (actual !== expected) {
+      throw new Error(
+        `Downloaded cargo-portable artifact hash mismatch for ${url}: expected ${expected}, got ${actual}`
+      )
+    }
+    return
+  }
+  if (exitCode !== 0) {
+    throw new Error(
+      `Attestation verification of ${url} failed: gh returned ${exitCode}`
+    )
+  }
+}
+
+async function installCargoPortable(version: string): Promise<string> {
+  const tag = await resolveCargoPortableVersion(version)
+  const installDir = tc.find('cargo-portable', tag, process.arch)
+  if (installDir) {
+    core.addPath(installDir)
+    return path.join(installDir, 'cargo-portable')
+  }
+  const name = `cargo-portable-${cargoPortableHost()}`
+  const url = `https://github.com/messense/cargo-portable/releases/download/v${tag}/${name}.tar.xz`
+  core.info(`Downloading ${url}`)
+  const archive = await tc.downloadTool(url, undefined, AUTH)
+  await verifyCargoPortable(archive, url, tag)
+  const extracted = await tc.extractTar(archive, undefined, 'xJ')
+  const cachedDir = await tc.cacheDir(
+    path.join(extracted, name),
+    'cargo-portable',
+    tag
+  )
+  core.addPath(cachedDir)
+  const exe = path.join(cachedDir, 'cargo-portable')
+  core.info(`Installed 'cargo-portable' to ${exe}`)
+  return exe
+}
+
+/**
+ * Arguments of `cargo portable env` for the target, or the runner's own
+ * target when it's empty
+ */
+function getCargoPortableEnvArgs(args: string[], target: string): string[] {
+  const manylinux = getCliValue(args, '--manylinux') || ''
+  const envArgs = [
+    '--target',
+    cargoPortableTarget(target || cargoPortableHost(), manylinux)
+  ]
+  const manifestPath =
+    getCliValue(args, '--manifest-path') || getCliValue(args, '-m')
+  if (manifestPath) {
+    envArgs.push('--manifest-path', manifestPath)
+  }
+  return envArgs
+}
+
+/**
+ * Add the environment that `cargo portable env` gives plain cargo to env
+ */
+async function applyCargoPortableEnv(
+  exe: string,
+  envArgs: string[],
+  env: Record<string, string>,
+  cwd: string
+): Promise<void> {
+  const {stdout: exports} = await exec.getExecOutput(
+    exe,
+    ['portable', 'env', ...envArgs],
+    {env, cwd}
+  )
+  // The exports are shell code, so a shell reads their values
+  const names = (exports.match(/^export \w+/gm) || []).map(name =>
+    name.slice('export '.length)
+  )
+  const {stdout: values} = await exec.getExecOutput(
+    'bash',
+    [
+      '-c',
+      'eval "$1"; shift; for name; do printf "%s=%s\\0" "$name" "${!name}"; done',
+      'bash',
+      exports,
+      ...names
+    ],
+    {env, silent: true}
+  )
+  for (const entry of values.split('\0')) {
+    const separator = entry.indexOf('=')
+    if (separator > 0) {
+      env[entry.slice(0, separator)] = entry.slice(separator + 1)
+    }
+  }
+}
+
+/**
  * Build on host
  * @param maturinRelease maturin release tag, ie. version
  * @param args Docker args
@@ -1375,6 +1593,14 @@ async function hostBuild(
     )
     await fs.mkdir(runtimeDir, {recursive: true})
     setupKacheEnv(storeDir, runtimeDir)
+    core.endGroup()
+  }
+  const cargoPortableVersion = getCargoPortableVersion()
+  let cargoPortableExe = ''
+  if (cargoPortableVersion) {
+    core.startGroup('Install cargo-portable')
+    cargoPortableExe = await installCargoPortable(cargoPortableVersion)
+    await exec.exec(cargoPortableExe, ['--version'])
     core.endGroup()
   }
 
@@ -1490,6 +1716,15 @@ async function hostBuild(
     })
     core.endGroup()
   }
+  if (cargoPortableExe) {
+    core.startGroup('Set up cargo-portable')
+    const envArgs = getCargoPortableEnvArgs(
+      args,
+      isUniversal2 ? 'universal2-apple-darwin' : target
+    )
+    await applyCargoPortableEnv(cargoPortableExe, envArgs, env, workdir)
+    core.endGroup()
+  }
 
   let fullCommand = `${maturinPath} ${args.join(' ')}`
   if (command === 'upload') {
@@ -1539,6 +1774,17 @@ async function innerMain(): Promise<void> {
   }
   if (process.env.CARGO_TERM_COLOR === undefined) {
     core.exportVariable('CARGO_TERM_COLOR', 'always')
+  }
+
+  if (getCargoPortableVersion()) {
+    if (IS_WINDOWS) {
+      throw new Error('cargo-portable is supported on Linux and macOS runners')
+    }
+    if (args.includes('--zig')) {
+      throw new Error(
+        'cargo-portable and --zig both provide the C compiler and linker. Use only one of them.'
+      )
+    }
   }
 
   // Check Zig support and remove --zig when unsupported
