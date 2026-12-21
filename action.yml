@@ -63,6 +63,12 @@ inputs:
       kache release to install when kache is enabled, like "v0.19.0".
       Defaults to the latest GitHub release.
     required: false
+  cargo-portable:
+    description: |
+      Build with the C compiler and linker of cargo-portable: true for the latest release, or a version like "0.9.1".
+      Can't be combined with --zig.
+    required: false
+    default: 'false'
   before-script-linux:
     description: Script to run before maturin command on Linux.
     required: false
