@@ -209,7 +209,7 @@ function containersTable(): string {
 }
 
 test('the README lists every default image', () => {
-  const readme = fs.readFileSync('README.md', 'utf8')
+  const readme = fs.readFileSync('README.md', 'utf8').replace(/\r\n/g, '\n')
   assert.ok(
     readme.includes(`${containersTable()}\n`),
     `README.md needs this table of default images:\n\n${containersTable()}\n`
