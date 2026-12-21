@@ -146,7 +146,10 @@ the build.
 ```
 
 cargo-portable also builds macOS wheels on Linux runners, `universal2-apple-darwin` included, with its own macOS SDK
-stubs in place of Xcode.
+stubs in place of Xcode. It builds both universal2 slices for one deployment target, macOS 11.0 unless
+`MACOSX_DEPLOYMENT_TARGET` names a newer one, so a `macos-deployment-target` below 11.0 for x86_64 in `pyproject.toml`
+doesn't apply there; maturin 1.16 and older still put it in the wheel tag
+([PyO3/maturin#3428](https://github.com/PyO3/maturin/pull/3428)).
 
 cargo-portable runs on Linux and macOS runners, and Docker builds need a glibc-based image of the runner's architecture.
 It bundles Clang on x86_64 and aarch64 runners. In Docker builds its cache lives in the container, so the sysroots are
