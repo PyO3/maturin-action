@@ -461,11 +461,8 @@ async function getDockerContainer(
     container === 'auto' ||
     container === 'true'
   ) {
-    // Get default Docker container with fallback
-    container =
-      defaultImage(process.arch, target, manylinux) ||
-      defaultImage(process.arch, '', manylinux) ||
-      ''
+    // Get default Docker container, if there's one for the target
+    container = defaultImage(process.arch, target, manylinux) || ''
   }
   return container
 }
