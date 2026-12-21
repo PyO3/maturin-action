@@ -64,37 +64,64 @@ If a `manylinux` version is specified and the target is a Linux target (whether 
 
 For native host builds the `pypa` manylinux docker images are used. For cross compilation, images from `rust-cross` are typically used by default. This can be overridden by specifying the `container` input.
 
-Here is a table detailing examples of the default selected containers:
+These are all the default containers. Each runs on its runner without QEMU. The `auto` image is the one for
+`manylinux: auto`, which is also the default on x86_64 runners for a Linux target of another architecture when there's
+no `manylinux` input.
 
-| Target architecture | Runner architecture | manylinux version | Default container                                   | Requires QEMU |
-| ------------------- | ------------------- | ----------------- | --------------------------------------------------- | ------------- |
-| x86_64              | x86_64              | 2014/2_17         | quay.io/pypa/manylinux2014_x86_64:latest            | No            |
-| x86_64              | x86_64              | 2_28              | quay.io/pypa/manylinux_2_28_x86_64:latest           | No            |
-| x86_64              | x86_64              | 2_34              | quay.io/pypa/manylinux_2_34_x86_64:latest           | No            |
-| x86_64              | aarch64             | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:x86_64       | No            |
-| x86_64              | aarch64             | 2_28              | ghcr.io/rust-cross/manylinux_2_28-cross:x86_64      | No            |
-| i686                | x86_64              | 2014/2_17         | quay.io/pypa/manylinux2014_i686:latest              | No            |
-| i686                | x86_64              | 2_28              | quay.io/pypa/manylinux_2_28_i686:latest             | No            |
-| i686                | x86_64              | 2_34              | quay.io/pypa/manylinux_2_34_i686:latest             | No            |
-| i686                | aarch64             | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:i686         | No            |
-| aarch64             | x86_64              | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:aarch64      | No            |
-| aarch64             | x86_64              | 2_28              | ghcr.io/rust-cross/manylinux_2_28-cross:aarch64     | No            |
-| aarch64             | aarch64             | 2014/2_17         | quay.io/pypa/manylinux2014_aarch64:latest           | No            |
-| aarch64             | aarch64             | 2_28              | quay.io/pypa/manylinux_2_28_aarch64:latest          | No            |
-| aarch64             | aarch64             | 2_34              | quay.io/pypa/manylinux_2_34_aarch64:latest          | No            |
-| armv7l              | x86_64, aarch64     | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:armv7        | No            |
-| armv7l              | x86_64, aarch64     | 2_28              | ghcr.io/rust-cross/manylinux_2_28-cross:armv7       | No            |
-| ppc64le             | x86_64, aarch64     | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:ppc64le      | No            |
-| ppc64le             | x86_64, aarch64     | 2_28              | ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le     | No            |
-| ppc64               | x86_64, aarch64     | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:ppc64        | No            |
-| s390x               | x86_64, aarch64     | 2014/2_17         | ghcr.io/rust-cross/manylinux2014-cross:s390x        | No            |
-| s390x               | x86_64, aarch64     | 2_28              | ghcr.io/rust-cross/manylinux_2_28-cross:s390x       | No            |
-| riscv64             | x86_64, aarch64     | 2_31              | ghcr.io/rust-cross/manylinux_2_31-cross:riscv64     | No            |
-| riscv64             | x86_64, aarch64     | 2_39              | ghcr.io/rust-cross/manylinux_2_39-cross:riscv64     | No            |
-| riscv64             | riscv64             | 2_39              | quay.io/pypa/manylinux_2_39_riscv64:latest          | No            |
-| loongarch64         | x86_64, aarch64     | 2_36              | ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64 | No            |
+| Target                           | Runner          | `manylinux`                        | Default container                                   |
+| -------------------------------- | --------------- | ---------------------------------- | --------------------------------------------------- |
+| `aarch64-unknown-linux-gnu`      | x86_64          | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:aarch64      |
+| `aarch64-unknown-linux-gnu`      | x86_64          | 2_24                               | messense/manylinux_2_24-cross:aarch64               |
+| `aarch64-unknown-linux-gnu`      | x86_64          | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:aarch64     |
+| `aarch64-unknown-linux-gnu`      | aarch64         | auto, 2014, 2_17                   | quay.io/pypa/manylinux2014_aarch64:latest           |
+| `aarch64-unknown-linux-gnu`      | aarch64         | 2_28                               | quay.io/pypa/manylinux_2_28_aarch64:latest          |
+| `aarch64-unknown-linux-gnu`      | aarch64         | 2_34                               | quay.io/pypa/manylinux_2_34_aarch64:latest          |
+| `aarch64-unknown-linux-musl`     | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:aarch64-musl     |
+| `arm-unknown-linux-musleabi`     | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:arm-musleabi     |
+| `arm-unknown-linux-musleabihf`   | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf   |
+| `armv5te-unknown-linux-musleabi` | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:armv5te-musleabi |
+| `armv7-unknown-linux-gnueabihf`  | x86_64, aarch64 | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:armv7        |
+| `armv7-unknown-linux-gnueabihf`  | x86_64          | 2_24                               | messense/manylinux_2_24-cross:armv7                 |
+| `armv7-unknown-linux-gnueabihf`  | x86_64, aarch64 | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:armv7       |
+| `armv7-unknown-linux-musleabi`   | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:armv7-musleabi   |
+| `armv7-unknown-linux-musleabihf` | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf |
+| `i586-unknown-linux-musl`        | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:i586-musl        |
+| `i686-unknown-linux-gnu`         | x86_64          | auto, 2014, 2_17                   | quay.io/pypa/manylinux2014_i686:latest              |
+| `i686-unknown-linux-gnu`         | x86_64          | 2010, 2_12                         | quay.io/pypa/manylinux2010_i686:latest              |
+| `i686-unknown-linux-gnu`         | x86_64          | 2_24                               | quay.io/pypa/manylinux_2_24_i686:latest             |
+| `i686-unknown-linux-gnu`         | x86_64          | 2_28                               | quay.io/pypa/manylinux_2_28_i686:latest             |
+| `i686-unknown-linux-gnu`         | x86_64          | 2_34                               | quay.io/pypa/manylinux_2_34_i686:latest             |
+| `i686-unknown-linux-gnu`         | aarch64         | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:i686         |
+| `i686-unknown-linux-musl`        | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:i686-musl        |
+| `loongarch64-unknown-linux-gnu`  | x86_64, aarch64 | auto, 2_36                         | ghcr.io/rust-cross/manylinux_2_36-cross:loongarch64 |
+| `loongarch64-unknown-linux-musl` | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:loongarch64-musl |
+| `powerpc64-unknown-linux-gnu`    | x86_64, aarch64 | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:ppc64        |
+| `powerpc64-unknown-linux-musl`   | x86_64, aarch64 | auto, musllinux_1_2                | ghcr.io/rust-cross/rust-musl-cross:powerpc64-musl   |
+| `powerpc64le-unknown-linux-gnu`  | x86_64, aarch64 | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:ppc64le      |
+| `powerpc64le-unknown-linux-gnu`  | x86_64          | 2_24                               | messense/manylinux_2_24-cross:ppc64le               |
+| `powerpc64le-unknown-linux-gnu`  | x86_64, aarch64 | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:ppc64le     |
+| `powerpc64le-unknown-linux-musl` | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl |
+| `riscv64gc-unknown-linux-gnu`    | x86_64, aarch64 | auto, 2_31                         | ghcr.io/rust-cross/manylinux_2_31-cross:riscv64     |
+| `riscv64gc-unknown-linux-gnu`    | x86_64, aarch64 | 2_39                               | ghcr.io/rust-cross/manylinux_2_39-cross:riscv64     |
+| `riscv64gc-unknown-linux-gnu`    | riscv64         | auto, 2_39                         | quay.io/pypa/manylinux_2_39_riscv64:latest          |
+| `riscv64gc-unknown-linux-musl`   | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl   |
+| `riscv64gc-unknown-linux-musl`   | riscv64         | auto, musllinux_1_2                | quay.io/pypa/musllinux_1_2_riscv64:latest           |
+| `s390x-unknown-linux-gnu`        | x86_64, aarch64 | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:s390x        |
+| `s390x-unknown-linux-gnu`        | x86_64          | 2_24                               | messense/manylinux_2_24-cross:s390x                 |
+| `s390x-unknown-linux-gnu`        | x86_64, aarch64 | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:s390x       |
+| `x86_64-unknown-linux-gnu`       | x86_64          | auto, 2014, 2_17                   | quay.io/pypa/manylinux2014_x86_64:latest            |
+| `x86_64-unknown-linux-gnu`       | x86_64          | 2010, 2_12                         | quay.io/pypa/manylinux2010_x86_64:latest            |
+| `x86_64-unknown-linux-gnu`       | x86_64          | 2_24                               | quay.io/pypa/manylinux_2_24_x86_64:latest           |
+| `x86_64-unknown-linux-gnu`       | x86_64          | 2_28                               | quay.io/pypa/manylinux_2_28_x86_64:latest           |
+| `x86_64-unknown-linux-gnu`       | x86_64          | 2_34                               | quay.io/pypa/manylinux_2_34_x86_64:latest           |
+| `x86_64-unknown-linux-gnu`       | aarch64         | auto, 2014, 2_17                   | ghcr.io/rust-cross/manylinux2014-cross:x86_64       |
+| `x86_64-unknown-linux-gnu`       | aarch64         | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:x86_64      |
+| `x86_64-unknown-linux-musl`      | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:x86_64-musl      |
 
-You can override it by supplying the `container` input.
+You can override it by supplying the `container` input. A Linux target or `manylinux` version without a default
+container builds on the runner itself, as with `container: off`, so the runner needs a C compiler and linker for the
+target, for example through maturin's `--zig`. Targets for other platforms (macOS, Windows, and Android with the NDK in
+`ANDROID_NDK_ROOT`) always build on the runner.
 
 If you use wish to use an official manylinux image for a different architecture from the runner, you will need to
 set up QEMU before using this action, for example

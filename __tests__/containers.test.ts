@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import * as fs from 'node:fs'
 import {test} from 'node:test'
 import {
   DEFAULT_CONTAINERS,
@@ -128,4 +129,89 @@ test('defaultImage', () => {
   }
   assert.equal(defaultImage('x64', '', 'no-such-key'), undefined)
   assert.equal(defaultImage('ia32', '', 'auto'), undefined)
+})
+
+const RUNNER_ARCH: Record<string, string> = {
+  x64: 'x86_64',
+  arm64: 'aarch64',
+  riscv64: 'riscv64'
+}
+
+// Order of `manylinux` keys: auto, then by glibc or musl version, with a PEP
+// 600 alias before the policy it names
+function keyOrder(key: string): number[] {
+  if (key === 'auto') {
+    return [0]
+  }
+  const alias = {'2010': [2, 12], '2014': [2, 17]}[key]
+  if (alias) {
+    return [1, ...alias, 0]
+  }
+  return [1, ...(key.match(/\d+/g) ?? []).map(Number), 1]
+}
+
+function compareKeys(a: string, b: string): number {
+  const [x, y] = [keyOrder(a), keyOrder(b)]
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) {
+      return (x[i] ?? 0) - (y[i] ?? 0)
+    }
+  }
+  return 0
+}
+
+/** The README table of default images: one row per target, image and keys */
+function containersTable(): string {
+  const rows = new Map<string, string[]>()
+  for (const [host, targets] of Object.entries(DEFAULT_CONTAINERS)) {
+    for (const [target, images] of Object.entries(targets)) {
+      const keysByImage = new Map<string, string[]>()
+      for (const [key, image] of Object.entries(images)) {
+        keysByImage.set(image, [...(keysByImage.get(image) ?? []), key])
+      }
+      for (const [image, keys] of keysByImage) {
+        const row = [target, keys.sort(compareKeys).join(', '), image].join(
+          '\0'
+        )
+        rows.set(row, [...(rows.get(row) ?? []), RUNNER_ARCH[host]])
+      }
+    }
+  }
+  const runnerOrder = Object.values(RUNNER_ARCH)
+  const lines = [...rows]
+    .map(([row, runners]) => {
+      const [target, keys, image] = row.split('\0')
+      return {target, runners, keys, image}
+    })
+    .sort(
+      (a, b) =>
+        a.target.localeCompare(b.target) ||
+        runnerOrder.indexOf(a.runners[0]) - runnerOrder.indexOf(b.runners[0]) ||
+        compareKeys(a.keys.split(', ')[0], b.keys.split(', ')[0])
+    )
+    .map(({target, runners, keys, image}) => [
+      `\`${target}\``,
+      runners.join(', '),
+      keys,
+      image
+    ])
+  const header = ['Target', 'Runner', '`manylinux`', 'Default container']
+  const widths = header.map((cell, i) =>
+    Math.max(cell.length, ...lines.map(line => line[i].length))
+  )
+  const format = (cells: string[]): string =>
+    `| ${cells.map((cell, i) => cell.padEnd(widths[i])).join(' | ')} |`
+  return [
+    format(header),
+    format(widths.map(width => '-'.repeat(width))),
+    ...lines.map(format)
+  ].join('\n')
+}
+
+test('the README lists every default image', () => {
+  const readme = fs.readFileSync('README.md', 'utf8')
+  assert.ok(
+    readme.includes(`${containersTable()}\n`),
+    `README.md needs this table of default images:\n\n${containersTable()}\n`
+  )
 })
