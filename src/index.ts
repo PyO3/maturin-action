@@ -4,7 +4,12 @@ import * as exec from '@actions/exec'
 import * as glob from '@actions/glob'
 import * as mexec from './exec'
 import {defaultImage} from './containers'
-import {cargoPortableTarget} from './cargo-portable'
+import {
+  applyEnvJson,
+  cargoPortableTarget,
+  manylinuxPolicy,
+  supportsEnvJson
+} from './cargo-portable'
 import * as path from 'path'
 import * as tc from '@actions/tool-cache'
 import * as os from 'os'
@@ -683,11 +688,11 @@ async function dockerBuild(
     )
   }
   const cargoPortableVersion = getCargoPortableVersion()
-  let cargoPortableExe = ''
+  let cargoPortable: CargoPortable | undefined
   if (cargoPortableVersion) {
     core.startGroup('Install cargo-portable')
-    cargoPortableExe = await installCargoPortable(cargoPortableVersion)
-    await exec.exec(cargoPortableExe, ['--version'])
+    cargoPortable = await installCargoPortable(cargoPortableVersion)
+    await exec.exec(cargoPortable.exe, ['--version'])
     core.endGroup()
     const envArgs = getCargoPortableEnvArgs(args, target)
     commands.push(
@@ -787,8 +792,8 @@ async function dockerBuild(
     }
   }
 
-  if (cargoPortableExe) {
-    const hostCargoPortableExe = path.join(hostHomeMount, cargoPortableExe)
+  if (cargoPortable) {
+    const hostCargoPortableExe = path.join(hostHomeMount, cargoPortable.exe)
     dockerVolumes.push('-v')
     dockerVolumes.push(
       `${hostCargoPortableExe}:/usr/local/bin/cargo-portable:ro`
@@ -1428,12 +1433,17 @@ async function verifyCargoPortable(
   }
 }
 
-async function installCargoPortable(version: string): Promise<string> {
+interface CargoPortable {
+  exe: string
+  version: string
+}
+
+async function installCargoPortable(version: string): Promise<CargoPortable> {
   const tag = await resolveCargoPortableVersion(version)
   const installDir = tc.find('cargo-portable', tag, process.arch)
   if (installDir) {
     core.addPath(installDir)
-    return path.join(installDir, 'cargo-portable')
+    return {exe: path.join(installDir, 'cargo-portable'), version: tag}
   }
   const name = `cargo-portable-${cargoPortableHost()}`
   const url = `https://github.com/messense/cargo-portable/releases/download/v${tag}/${name}.tar.xz`
@@ -1449,7 +1459,7 @@ async function installCargoPortable(version: string): Promise<string> {
   core.addPath(cachedDir)
   const exe = path.join(cachedDir, 'cargo-portable')
   core.info(`Installed 'cargo-portable' to ${exe}`)
-  return exe
+  return {exe, version: tag}
 }
 
 /**
@@ -1457,10 +1467,9 @@ async function installCargoPortable(version: string): Promise<string> {
  * target when it's empty
  */
 function getCargoPortableEnvArgs(args: string[], target: string): string[] {
-  const manylinux = getCliValue(args, '--manylinux') || ''
   const envArgs = [
     '--target',
-    cargoPortableTarget(target || cargoPortableHost(), manylinux)
+    cargoPortableTarget(target || cargoPortableHost(), manylinuxPolicy(args))
   ]
   const manifestPath =
     getCliValue(args, '--manifest-path') || getCliValue(args, '-m')
@@ -1474,17 +1483,26 @@ function getCargoPortableEnvArgs(args: string[], target: string): string[] {
  * Add the environment that `cargo portable env` gives plain cargo to env
  */
 async function applyCargoPortableEnv(
-  exe: string,
+  {exe, version}: CargoPortable,
   envArgs: string[],
   env: Record<string, string>,
   cwd: string
 ): Promise<void> {
+  if (supportsEnvJson(version)) {
+    const {stdout} = await exec.getExecOutput(
+      exe,
+      ['portable', 'env', '--json', ...envArgs],
+      {env, cwd}
+    )
+    applyEnvJson(stdout, env)
+    return
+  }
+  // Releases before 0.9.1 print only shell exports, so a shell reads them
   const {stdout: exports} = await exec.getExecOutput(
     exe,
     ['portable', 'env', ...envArgs],
     {env, cwd}
   )
-  // The exports are shell code, so a shell reads their values
   const names = (exports.match(/^export \w+/gm) || []).map(name =>
     name.slice('export '.length)
   )
@@ -1593,11 +1611,11 @@ async function hostBuild(
     core.endGroup()
   }
   const cargoPortableVersion = getCargoPortableVersion()
-  let cargoPortableExe = ''
+  let cargoPortable: CargoPortable | undefined
   if (cargoPortableVersion) {
     core.startGroup('Install cargo-portable')
-    cargoPortableExe = await installCargoPortable(cargoPortableVersion)
-    await exec.exec(cargoPortableExe, ['--version'])
+    cargoPortable = await installCargoPortable(cargoPortableVersion)
+    await exec.exec(cargoPortable.exe, ['--version'])
     core.endGroup()
   }
 
@@ -1694,10 +1712,11 @@ async function hostBuild(
       await installRustTarget('x86_64-apple-darwin', rustToolchain)
     }
     await installRustTarget('aarch64-apple-darwin', rustToolchain)
-    if (!env.DEVELOPER_DIR) {
+    // On Linux runners, cargo-portable brings the macOS SDK instead of Xcode
+    if (IS_MACOS && !env.DEVELOPER_DIR) {
       env.DEVELOPER_DIR = '/Applications/Xcode.app/Contents/Developer'
     }
-    if (!env.SDKROOT) {
+    if (IS_MACOS && !env.SDKROOT) {
       env.SDKROOT =
         '/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'
     }
@@ -1713,13 +1732,13 @@ async function hostBuild(
     })
     core.endGroup()
   }
-  if (cargoPortableExe) {
+  if (cargoPortable) {
     core.startGroup('Set up cargo-portable')
     const envArgs = getCargoPortableEnvArgs(
       args,
       isUniversal2 ? 'universal2-apple-darwin' : target
     )
-    await applyCargoPortableEnv(cargoPortableExe, envArgs, env, workdir)
+    await applyCargoPortableEnv(cargoPortable, envArgs, env, workdir)
     core.endGroup()
   }
 

@@ -55,7 +55,7 @@ take a look at the following examples:
 | kache               |    No    | Enable [kache](https://github.com/kunobi-ninja/kache) for faster builds. Equivalent to `cache: kache`              | boolean | Defaults to `false`                                                                                                                |
 | kache-version       |    No    | kache release to install when kache is enabled, like `v0.19.0`. Defaults to the latest GitHub release              | string  |                                                                                                                                    |
 | before-script-linux |    No    | Script to run before the maturin command on Linux                                                                  | string  |                                                                                                                                    |
-| cargo-portable      |    No    | Build with the C compiler and linker of [cargo-portable](#cargo-portable): `true` or a version like `0.8.0`        | string  | Defaults to `false`                                                                                                                |
+| cargo-portable      |    No    | Build with the C compiler and linker of [cargo-portable](#cargo-portable): `true` or a version like `0.9.1`        | string  | Defaults to `false`                                                                                                                |
 
 
 ## `manylinux` Docker container
@@ -123,15 +123,17 @@ To build for every available interpreter at once — including the free-threaded
 
 ## cargo-portable
 
-With `cargo-portable: true`, or a version like `cargo-portable: 0.8.0`, the build gets its C compiler and linker from
+With `cargo-portable: true`, or a version like `cargo-portable: 0.9.1`, the build gets its C compiler and linker from
 [cargo-portable](https://github.com/messense/cargo-portable): Clang, rust-lld and libc stubs for the target. The action
-installs cargo-portable, checks its build provenance attestation with `gh` (or only the release checksum where `gh` isn't
-installed) and runs `cargo portable env` before maturin, in the manylinux container or on the host. In the container it
-runs after `before-script-linux`, so the script can export `CLANG` or other cargo-portable variables.
+installs cargo-portable, checks its build provenance attestation with `gh` (or only the release checksum where `gh`
+isn't installed) and runs `cargo portable env` before maturin, in the manylinux container or on the host. In the
+container it runs after `before-script-linux`, so the script can export `CLANG` or other cargo-portable variables.
 
-For glibc targets the `manylinux` version selects the glibc stubs, so `manylinux: 2_17` links against glibc 2.17 in a newer
-container or on the runner itself. Other values, like `auto`, keep cargo-portable's default for the target. The variables
-cargo-portable sets are scoped to the target, and the ones you set, like `CFLAGS_<target>`, still reach the build.
+For glibc targets the `manylinux` version selects the glibc stubs, so `manylinux: 2_17` links against glibc 2.17 in a
+newer container or on the runner itself. A policy passed in `args` with `--compatibility` (or `--manylinux`) works the
+same way, and with several the lowest one wins. Other values, like `auto`, keep cargo-portable's default for the target.
+The variables cargo-portable sets are scoped to the target, and the ones you set, like `CFLAGS_<target>`, still reach
+the build.
 
 ```yaml
 - uses: PyO3/maturin-action@v1
@@ -143,9 +145,14 @@ cargo-portable sets are scoped to the target, and the ones you set, like `CFLAGS
     args: --release
 ```
 
+cargo-portable also builds macOS wheels on Linux runners, `universal2-apple-darwin` included, with its own macOS SDK
+stubs in place of Xcode.
+
 cargo-portable runs on Linux and macOS runners, and Docker builds need a glibc-based image of the runner's architecture.
-It bundles Clang on x86_64 and aarch64 runners. Since cargo-portable and `--zig` both provide the C compiler and linker,
-the action fails when both are enabled.
+It bundles Clang on x86_64 and aarch64 runners. In Docker builds its cache lives in the container, so the sysroots are
+prepared again on every run; to keep them, set `CARGO_PORTABLE_CACHE_DIR` to a directory under the workspace, which the
+action forwards like other `CARGO_` variables, and cache that directory. Since cargo-portable and `--zig` both provide
+the C compiler and linker, the action fails when both are enabled.
 
 ## Free-threaded CPython
 

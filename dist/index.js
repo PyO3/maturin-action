@@ -109373,16 +109373,54 @@ function defaultImage(arch, target, key) {
 }
 
 ;// CONCATENATED MODULE: ./src/cargo-portable.ts
+
 const GLIBC_ALIASES = {
     '2010': '2_12',
     '2014': '2_17'
 };
-function cargoPortableTarget(target, manylinux) {
-    const glibc = (GLIBC_ALIASES[manylinux] || manylinux).match(/^2_(\d+)$/);
-    if (glibc && target.includes('-linux-gnu')) {
-        return `${target}.2.${glibc[1]}`;
+const COMPATIBILITY_OPTIONS = ['--compatibility', '--manylinux'];
+function manylinuxPolicy(args) {
+    const values = [];
+    args.forEach((arg, index) => {
+        const [option, value] = arg.split(/=(.*)/s);
+        if (!COMPATIBILITY_OPTIONS.includes(option)) {
+            return;
+        }
+        if (value !== undefined) {
+            values.push(value);
+            return;
+        }
+        for (const next of args.slice(index + 1)) {
+            if (next.startsWith('-')) {
+                break;
+            }
+            values.push(next);
+        }
+    });
+    const policies = values
+        .map(value => value.replace(/^manylinux_?/, ''))
+        .map(value => GLIBC_ALIASES[value] || value)
+        .filter(value => /^2_\d+$/.test(value))
+        .map(value => Number(value.slice(2)));
+    return policies.length > 0 ? `2_${Math.min(...policies)}` : '';
+}
+function cargoPortableTarget(target, policy) {
+    if (policy && target.includes('-linux-gnu')) {
+        return `${target}.${policy.replace('_', '.')}`;
     }
     return target;
+}
+function supportsEnvJson(version) {
+    const [major, minor, patch] = version.split('.').map(Number);
+    return major > 0 || minor > 9 || (minor === 9 && patch >= 1);
+}
+function applyEnvJson(json, env) {
+    var _a;
+    const config = JSON.parse(json);
+    Object.assign(env, config.env);
+    env.PATH = [...config.path_prepend, (_a = env.PATH) !== null && _a !== void 0 ? _a : '', ...config.path_append]
+        .filter(Boolean)
+        .join(external_path_.delimiter);
 }
 
 ;// CONCATENATED MODULE: ./node_modules/@actions/tool-cache/lib/manifest.js
@@ -110731,11 +110769,11 @@ async function dockerBuild(container, maturinRelease, hostHomeMount, args) {
         commands.push('echo "::group::Install kache"', 'kache --version || true', 'echo "::endgroup::"');
     }
     const cargoPortableVersion = getCargoPortableVersion();
-    let cargoPortableExe = '';
+    let cargoPortable;
     if (cargoPortableVersion) {
         startGroup('Install cargo-portable');
-        cargoPortableExe = await installCargoPortable(cargoPortableVersion);
-        await exec_exec(cargoPortableExe, ['--version']);
+        cargoPortable = await installCargoPortable(cargoPortableVersion);
+        await exec_exec(cargoPortable.exe, ['--version']);
         endGroup();
         const envArgs = getCargoPortableEnvArgs(args, target);
         commands.push('echo "::group::Set up cargo-portable"', `cargo_portable_env="$(cargo-portable portable env ${envArgs.join(' ')})"`, 'echo "$cargo_portable_env"', 'eval "$cargo_portable_env"', 'echo "::endgroup::"');
@@ -110809,8 +110847,8 @@ async function dockerBuild(container, maturinRelease, hostHomeMount, args) {
             dockerVolumes.push(`${hostKacheEngine}:/usr/local/bin/kache-engine`);
         }
     }
-    if (cargoPortableExe) {
-        const hostCargoPortableExe = external_path_.join(hostHomeMount, cargoPortableExe);
+    if (cargoPortable) {
+        const hostCargoPortableExe = external_path_.join(hostHomeMount, cargoPortable.exe);
         dockerVolumes.push('-v');
         dockerVolumes.push(`${hostCargoPortableExe}:/usr/local/bin/cargo-portable:ro`);
     }
@@ -111323,7 +111361,7 @@ async function installCargoPortable(version) {
     const installDir = find('cargo-portable', tag, process.arch);
     if (installDir) {
         addPath(installDir);
-        return external_path_.join(installDir, 'cargo-portable');
+        return { exe: external_path_.join(installDir, 'cargo-portable'), version: tag };
     }
     const name = `cargo-portable-${cargoPortableHost()}`;
     const url = `https://github.com/messense/cargo-portable/releases/download/v${tag}/${name}.tar.xz`;
@@ -111335,13 +111373,12 @@ async function installCargoPortable(version) {
     addPath(cachedDir);
     const exe = external_path_.join(cachedDir, 'cargo-portable');
     info(`Installed 'cargo-portable' to ${exe}`);
-    return exe;
+    return { exe, version: tag };
 }
 function getCargoPortableEnvArgs(args, target) {
-    const manylinux = getCliValue(args, '--manylinux') || '';
     const envArgs = [
         '--target',
-        cargoPortableTarget(target || cargoPortableHost(), manylinux)
+        cargoPortableTarget(target || cargoPortableHost(), manylinuxPolicy(args))
     ];
     const manifestPath = getCliValue(args, '--manifest-path') || getCliValue(args, '-m');
     if (manifestPath) {
@@ -111349,7 +111386,12 @@ function getCargoPortableEnvArgs(args, target) {
     }
     return envArgs;
 }
-async function applyCargoPortableEnv(exe, envArgs, env, cwd) {
+async function applyCargoPortableEnv({ exe, version }, envArgs, env, cwd) {
+    if (supportsEnvJson(version)) {
+        const { stdout } = await getExecOutput(exe, ['portable', 'env', '--json', ...envArgs], { env, cwd });
+        applyEnvJson(stdout, env);
+        return;
+    }
     const { stdout: exports } = await getExecOutput(exe, ['portable', 'env', ...envArgs], { env, cwd });
     const names = (exports.match(/^export \w+/gm) || []).map(name => name.slice('export '.length));
     const { stdout: values } = await getExecOutput('bash', [
@@ -111431,11 +111473,11 @@ async function hostBuild(maturinRelease, args) {
         endGroup();
     }
     const cargoPortableVersion = getCargoPortableVersion();
-    let cargoPortableExe = '';
+    let cargoPortable;
     if (cargoPortableVersion) {
         startGroup('Install cargo-portable');
-        cargoPortableExe = await installCargoPortable(cargoPortableVersion);
-        await exec_exec(cargoPortableExe, ['--version']);
+        cargoPortable = await installCargoPortable(cargoPortableVersion);
+        await exec_exec(cargoPortable.exe, ['--version']);
         endGroup();
     }
     const isArm64 = IS_MACOS && target.startsWith('aarch64');
@@ -111513,10 +111555,10 @@ async function hostBuild(maturinRelease, args) {
             await installRustTarget('x86_64-apple-darwin', rustToolchain);
         }
         await installRustTarget('aarch64-apple-darwin', rustToolchain);
-        if (!env.DEVELOPER_DIR) {
+        if (IS_MACOS && !env.DEVELOPER_DIR) {
             env.DEVELOPER_DIR = '/Applications/Xcode.app/Contents/Developer';
         }
-        if (!env.SDKROOT) {
+        if (IS_MACOS && !env.SDKROOT) {
             env.SDKROOT =
                 '/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk';
         }
@@ -111531,10 +111573,10 @@ async function hostBuild(maturinRelease, args) {
         });
         endGroup();
     }
-    if (cargoPortableExe) {
+    if (cargoPortable) {
         startGroup('Set up cargo-portable');
         const envArgs = getCargoPortableEnvArgs(args, isUniversal2 ? 'universal2-apple-darwin' : target);
-        await applyCargoPortableEnv(cargoPortableExe, envArgs, env, workdir);
+        await applyCargoPortableEnv(cargoPortable, envArgs, env, workdir);
         endGroup();
     }
     let fullCommand = `${maturinPath} ${args.join(' ')}`;

@@ -65,7 +65,7 @@ inputs:
     required: false
   cargo-portable:
     description: |
-      Build with the C compiler and linker of cargo-portable: true for the latest release, or a version like "0.8.0".
+      Build with the C compiler and linker of cargo-portable: true for the latest release, or a version like "0.9.1".
       Can't be combined with --zig.
     required: false
     default: 'false'

@@ -244,7 +244,7 @@ jobs:
       # the manylinux_2_17 wheels need cargo-portable's glibc stubs.
       - name: maturin build with cargo-portable on host
         if: ${{ !startsWith(matrix.os, 'windows') }}
-        uses: $/
+        uses: ./
         with:
           rust-toolchain: ${{ matrix.toolchain }}
           args: -m maturin/test-crates/pyo3-pure/Cargo.toml
@@ -253,7 +253,7 @@ jobs:
           cargo-portable: 'true'
       - name: maturin build with cargo-portable and sccache in manylinux_2_28
         if: startsWith(matrix.os, 'ubuntu')
-        uses: $/
+        uses: ./
         with:
           rust-toolchain: ${{ matrix.toolchain }}
           args: -m maturin/test-crates/pyo3-mixed/Cargo.toml -i python3.10
@@ -261,15 +261,25 @@ jobs:
           container: '2_28'
           cargo-portable: 'true'
           sccache: 'true'
-      - name: maturin build with cargo-portable for musllinux
+      # 0.9.0 is the last release whose `cargo portable env` prints only
+      # shell exports.
+      - name: maturin build with cargo-portable 0.9.0 for musllinux
         if: matrix.os == 'ubuntu-24.04'
-        uses: $/
+        uses: ./
         with:
           rust-toolchain: ${{ matrix.toolchain }}
           target: aarch64-unknown-linux-musl
           args: -m maturin/test-crates/pyo3-pure/Cargo.toml
           manylinux: 'musllinux_1_2'
           container: 'off'
+          cargo-portable: '0.9.0'
+      - name: maturin build with cargo-portable for universal2 on Linux
+        if: matrix.os == 'ubuntu-24.04'
+        uses: ./
+        with:
+          rust-toolchain: ${{ matrix.toolchain }}
+          target: universal2-apple-darwin
+          args: -m maturin/test-crates/pyo3-pure/Cargo.toml
           cargo-portable: 'true'
 
   test-manylinux:
