@@ -9,11 +9,13 @@ import {
 // Architecture names used in image tags, by Rust target architecture
 const IMAGE_ARCH: Record<string, string[]> = {
   x86_64: ['x86_64'],
+  i586: ['i586'],
   i686: ['i686'],
   aarch64: ['aarch64'],
   arm: ['arm'],
+  armv5te: ['armv5te'],
   armv7: ['armv7'],
-  powerpc64: ['ppc64'],
+  powerpc64: ['ppc64', 'powerpc64'],
   powerpc64le: ['ppc64le', 'powerpc64le'],
   s390x: ['s390x'],
   riscv64gc: ['riscv64', 'riscv64gc'],
@@ -26,9 +28,6 @@ const HOST_ARCH: Record<string, string[]> = {
   arm64: ['aarch64'],
   riscv64: ['riscv64']
 }
-
-// Native images for another architecture, which need QEMU (see README.md)
-const NEEDS_QEMU = new Set(['quay.io/pypa/manylinux_2_39_riscv64:latest'])
 
 type ParsedImage = {
   policy?: string // undefined: one image for every musllinux policy
@@ -46,7 +45,7 @@ function parseImage(image: string): ParsedImage {
   )
   if (m) return {policy: m[1], arch: m[2], native: false}
   m = image.match(
-    /^ghcr\.io\/rust-cross\/rust-musl-cross:(\w+)-musl(?:eabihf)?$/
+    /^ghcr\.io\/rust-cross\/rust-musl-cross:(\w+)-musl(?:eabi(?:hf)?)?$/
   )
   if (m) return {arch: m[1], native: false}
   assert.fail(`unrecognized image ${image}: teach parseImage about it`)
@@ -112,10 +111,10 @@ test('images are for the target architecture', () => {
   }
 })
 
-test('native images run on the host without QEMU, unless known', () => {
+test('native images run on the host without QEMU', () => {
   for (const {what, host, image} of entries) {
     const {arch, native} = parseImage(image)
-    if (!native || NEEDS_QEMU.has(image)) continue
+    if (!native) continue
     assert.ok(HOST_ARCH[host], `add ${host} to HOST_ARCH`)
     assert.ok(HOST_ARCH[host].includes(arch), what)
   }

@@ -109201,15 +109201,31 @@ const CROSS_COMMON = {
         musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl',
         musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:i686-musl'
     },
+    'i586-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:i586-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:i586-musl'
+    },
     'aarch64-unknown-linux-musl': {
         auto: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
         musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl',
         musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:aarch64-musl'
     },
+    'arm-unknown-linux-musleabi': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabi',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabi'
+    },
     'arm-unknown-linux-musleabihf': {
         auto: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
         musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf',
         musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf'
+    },
+    'armv5te-unknown-linux-musleabi': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:armv5te-musleabi',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:armv5te-musleabi'
+    },
+    'armv7-unknown-linux-musleabi': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabi',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabi'
     },
     'armv7-unknown-linux-musleabihf': {
         auto: 'ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf',
@@ -109221,6 +109237,10 @@ const CROSS_COMMON = {
         '2014': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64',
         '2_17': 'ghcr.io/rust-cross/manylinux2014-cross:ppc64'
     },
+    'powerpc64-unknown-linux-musl': {
+        auto: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64-musl',
+        musllinux_1_2: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64-musl'
+    },
     'powerpc64le-unknown-linux-musl': {
         auto: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
         musllinux_1_1: 'ghcr.io/rust-cross/rust-musl-cross:powerpc64le-musl',
@@ -109229,7 +109249,7 @@ const CROSS_COMMON = {
     'riscv64gc-unknown-linux-gnu': {
         auto: 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
         '2_31': 'ghcr.io/rust-cross/manylinux_2_31-cross:riscv64',
-        '2_39': 'quay.io/pypa/manylinux_2_39_riscv64:latest'
+        '2_39': 'ghcr.io/rust-cross/manylinux_2_39-cross:riscv64'
     },
     'riscv64gc-unknown-linux-musl': {
         auto: 'ghcr.io/rust-cross/rust-musl-cross:riscv64gc-musl',
@@ -110576,10 +110596,7 @@ async function getDockerContainer(target, manylinux, container) {
         container === 'on' ||
         container === 'auto' ||
         container === 'true') {
-        container =
-            defaultImage(process.arch, target, manylinux) ||
-                defaultImage(process.arch, '', manylinux) ||
-                '';
+        container = defaultImage(process.arch, target, manylinux) || '';
     }
     return container;
 }
