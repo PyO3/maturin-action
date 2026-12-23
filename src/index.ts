@@ -4,6 +4,7 @@ import * as exec from '@actions/exec'
 import * as glob from '@actions/glob'
 import * as mexec from './exec'
 import {defaultImage} from './containers'
+import {cleanupHostBuildScripts} from './host-artifacts'
 import {
   applyEnvJson,
   cargoPortableTarget,
@@ -734,30 +735,11 @@ async function dockerBuild(
   const targetDir = await getCargoTargetDir(args)
 
   core.startGroup('Cleanup build scripts artifact directory')
-  const debugBuildDir = path.join(targetDir, 'debug', 'build')
-  if (existsSync(debugBuildDir)) {
-    if (process.env.RUNNER_ALLOW_RUNASROOT === '1') {
-      await exec.exec('rm', ['-rf', debugBuildDir], {
-        ignoreReturnCode: true
-      })
-    } else {
-      await exec.exec('sudo', ['rm', '-rf', debugBuildDir], {
-        ignoreReturnCode: true
-      })
-    }
-  }
-  const releaseBuildDir = path.join(targetDir, 'release', 'build')
-  if (existsSync(debugBuildDir)) {
-    if (process.env.RUNNER_ALLOW_RUNASROOT === '1') {
-      await exec.exec('rm', ['-rf', releaseBuildDir], {
-        ignoreReturnCode: true
-      })
-    } else {
-      await exec.exec('sudo', ['rm', '-rf', releaseBuildDir], {
-        ignoreReturnCode: true
-      })
-    }
-  }
+  await cleanupHostBuildScripts(
+    targetDir,
+    exec.exec,
+    process.env.RUNNER_ALLOW_RUNASROOT === '1'
+  )
   core.endGroup()
 
   const dockerEnvs = []

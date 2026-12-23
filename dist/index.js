@@ -109372,6 +109372,36 @@ function defaultImage(arch, target, key) {
     return (_b = (_a = DEFAULT_CONTAINERS[arch]) === null || _a === void 0 ? void 0 : _a[target || DEFAULT_TARGET[arch]]) === null || _b === void 0 ? void 0 : _b[key];
 }
 
+;// CONCATENATED MODULE: ./src/host-artifacts.ts
+
+
+async function removeHostArtifact(artifact, run, allowRunAsRoot) {
+    if (allowRunAsRoot) {
+        await run('rm', ['-rf', artifact], { ignoreReturnCode: true });
+    }
+    else {
+        await run('sudo', ['rm', '-rf', artifact], { ignoreReturnCode: true });
+    }
+}
+async function cleanupHostBuildScripts(targetDir, run, allowRunAsRoot) {
+    for (const profile of ['debug', 'release']) {
+        const profileDir = external_path_.join(targetDir, profile);
+        const buildDir = external_path_.join(profileDir, 'build');
+        if ((0,external_fs_namespaceObject.existsSync)(buildDir)) {
+            await removeHostArtifact(buildDir, run, allowRunAsRoot);
+        }
+        const depsDir = external_path_.join(profileDir, 'deps');
+        if ((0,external_fs_namespaceObject.existsSync)(depsDir)) {
+            const sharedObjects = (0,external_fs_namespaceObject.readdirSync)(depsDir)
+                .filter(name => name.endsWith('.so'))
+                .sort();
+            for (const name of sharedObjects) {
+                await removeHostArtifact(external_path_.join(depsDir, name), run, allowRunAsRoot);
+            }
+        }
+    }
+}
+
 ;// CONCATENATED MODULE: ./src/cargo-portable.ts
 
 const GLIBC_ALIASES = {
@@ -110281,6 +110311,7 @@ const promises_namespaceObject = __WEBPACK_EXTERNAL_createRequire(import.meta.ur
 
 
 
+
 function getKacheEngine(dir) {
     for (const name of ['kache-engine', 'kache-engine.exe']) {
         const engine = external_path_.join(dir, name);
@@ -110793,32 +110824,7 @@ async function dockerBuild(container, maturinRelease, hostHomeMount, args) {
     const hostScriptPath = external_path_.join(hostHomeMount, scriptPath);
     const targetDir = await getCargoTargetDir(args);
     startGroup('Cleanup build scripts artifact directory');
-    const debugBuildDir = external_path_.join(targetDir, 'debug', 'build');
-    if ((0,external_fs_namespaceObject.existsSync)(debugBuildDir)) {
-        if (process.env.RUNNER_ALLOW_RUNASROOT === '1') {
-            await exec_exec('rm', ['-rf', debugBuildDir], {
-                ignoreReturnCode: true
-            });
-        }
-        else {
-            await exec_exec('sudo', ['rm', '-rf', debugBuildDir], {
-                ignoreReturnCode: true
-            });
-        }
-    }
-    const releaseBuildDir = external_path_.join(targetDir, 'release', 'build');
-    if ((0,external_fs_namespaceObject.existsSync)(debugBuildDir)) {
-        if (process.env.RUNNER_ALLOW_RUNASROOT === '1') {
-            await exec_exec('rm', ['-rf', releaseBuildDir], {
-                ignoreReturnCode: true
-            });
-        }
-        else {
-            await exec_exec('sudo', ['rm', '-rf', releaseBuildDir], {
-                ignoreReturnCode: true
-            });
-        }
-    }
+    await cleanupHostBuildScripts(targetDir, exec_exec, process.env.RUNNER_ALLOW_RUNASROOT === '1');
     endGroup();
     const dockerEnvs = [];
     for (const env of Object.keys(process.env)) {
