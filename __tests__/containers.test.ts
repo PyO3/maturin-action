@@ -160,6 +160,80 @@ function compareKeys(a: string, b: string): number {
   return 0
 }
 
+// Whether PyPI accepts wheels for the target, which the README explains for
+// every `false`. Its list of platform tags is in
+// https://github.com/pypi/warehouse/blob/main/warehouse/utils/wheel.py
+const ON_PYPI: Record<string, boolean> = {
+  'aarch64-unknown-linux-gnu': true,
+  'aarch64-unknown-linux-musl': true,
+  'arm-unknown-linux-musleabi': false,
+  'arm-unknown-linux-musleabihf': false,
+  'armv5te-unknown-linux-musleabi': false,
+  'armv7-unknown-linux-gnueabihf': true,
+  'armv7-unknown-linux-musleabi': false,
+  'armv7-unknown-linux-musleabihf': true,
+  'i586-unknown-linux-musl': true,
+  'i686-unknown-linux-gnu': true,
+  'i686-unknown-linux-musl': true,
+  'loongarch64-unknown-linux-gnu': false,
+  'loongarch64-unknown-linux-musl': false,
+  'powerpc64-unknown-linux-gnu': true,
+  'powerpc64-unknown-linux-musl': false,
+  'powerpc64le-unknown-linux-gnu': true,
+  'powerpc64le-unknown-linux-musl': true,
+  'riscv64gc-unknown-linux-gnu': true,
+  'riscv64gc-unknown-linux-musl': true,
+  's390x-unknown-linux-gnu': true,
+  'x86_64-unknown-linux-gnu': true,
+  'x86_64-unknown-linux-musl': true
+}
+
+function markdownTable(rows: string[][]): string {
+  const widths = rows[0].map((_, i) =>
+    Math.max(...rows.map(row => row[i].length))
+  )
+  const [header, ...lines] = rows.map(
+    row => `| ${row.map((cell, i) => cell.padEnd(widths[i])).join(' | ')} |`
+  )
+  const separator = `| ${widths.map(width => '-'.repeat(width)).join(' | ')} |`
+  return [header, separator, ...lines].join('\n')
+}
+
+/** `manylinux` versions with a default image, the one `auto` uses in bold */
+function versions(images: Record<string, string> = {}): string {
+  // The README text covers the other names, musllinux_1_1, which has the image
+  // of musllinux_1_2, and 2_12, whose glibc is too old for rustup
+  const skipped = ['auto', '2010', '2_12', '2014', 'musllinux_1_1']
+  const keys = Object.keys(images)
+    .filter(key => !skipped.includes(key))
+    .sort(compareKeys)
+  const auto = keys.filter(key => images[key] === images.auto).pop()
+  return keys.map(key => (key === auto ? `**${key}**` : key)).join(', ')
+}
+
+/** The README table of targets: glibc first, then musl */
+function targetsTable(): string {
+  const hosts = Object.keys(DEFAULT_CONTAINERS)
+  const targets = [
+    ...new Set(Object.values(DEFAULT_CONTAINERS).flatMap(Object.keys))
+  ].sort(
+    (a, b) =>
+      Number(a.includes('-musl')) - Number(b.includes('-musl')) ||
+      a.localeCompare(b)
+  )
+  return markdownTable([
+    ['Target', 'PyPI', ...hosts.map(host => `${RUNNER_ARCH[host]} runner`)],
+    ...targets.map(target => {
+      assert.ok(target in ON_PYPI, `add ${target} to ON_PYPI`)
+      return [
+        `\`${target}\``,
+        ON_PYPI[target] ? '✅' : '❌',
+        ...hosts.map(host => versions(DEFAULT_CONTAINERS[host][target]))
+      ]
+    })
+  ])
+}
+
 /** The README table of default images: one row per target, image and keys */
 function containersTable(): string {
   const rows = new Map<string, string[]>()
@@ -195,23 +269,18 @@ function containersTable(): string {
       keys,
       image
     ])
-  const header = ['Target', 'Runner', '`manylinux`', 'Default container']
-  const widths = header.map((cell, i) =>
-    Math.max(cell.length, ...lines.map(line => line[i].length))
-  )
-  const format = (cells: string[]): string =>
-    `| ${cells.map((cell, i) => cell.padEnd(widths[i])).join(' | ')} |`
-  return [
-    format(header),
-    format(widths.map(width => '-'.repeat(width))),
-    ...lines.map(format)
-  ].join('\n')
+  return markdownTable([
+    ['Target', 'Runner', '`manylinux`', 'Default container'],
+    ...lines
+  ])
 }
 
-test('the README lists every default image', () => {
+test('the README lists every target and default image', () => {
   const readme = fs.readFileSync('README.md', 'utf8').replace(/\r\n/g, '\n')
-  assert.ok(
-    readme.includes(`${containersTable()}\n`),
-    `README.md needs this table of default images:\n\n${containersTable()}\n`
-  )
+  for (const table of [targetsTable(), containersTable()]) {
+    assert.ok(
+      readme.includes(`\n${table}\n`),
+      `README.md needs this table:\n\n${table}\n`
+    )
+  }
 })
