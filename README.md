@@ -43,7 +43,7 @@ take a look at the following examples:
 | command             |    No    | `maturin` command to run                                                                                           | string  | `build`                                                                                                                            |
 | args                |    No    | Arguments to pass to `maturin` subcommand                                                                          | string  |                                                                                                                                    |
 | maturin-version     |    No    | The version of `maturin` to use. Must match a [tagged release]                                                     | string  | `latest`                                                                                                                           |
-| manylinux           |    No    | Control the manylinux platform tag on linux, ignored on other platforms, use `auto` to build for lowest compatible | string  | Defaults to `auto` for the `publish` command                                                                                       |
+| manylinux           |    No    | Version to build Linux wheels for, like `2_28`, or `auto`: see [below](#manylinux-docker-container)                | string  | Defaults to `auto` for the `publish` command                                                                                       |
 | target              |    No    | The `--target` option for Cargo                                                                                    | string  |                                                                                                                                    |
 | container           |    No    | manylinux docker container image name                                                                              | string  | Default depends on `target` and `manylinux` options, Set to `off` to disable manylinux docker build and build on the host instead. |
 | docker-options      |    No    | Additional Docker run options, for passing environment variables and etc.                                          | string  |
@@ -60,13 +60,72 @@ take a look at the following examples:
 
 ## `manylinux` Docker container
 
-If a `manylinux` version is specified and the target is a Linux target (whether set explicitly via the `target` input or implied from the host), this action will run the `maturin` command in a manylinux docker container.
+On a Linux runner, `manylinux` decides where a wheel for a Linux target is built and how old a system it can be
+installed on:
 
-For native host builds the `pypa` manylinux docker images are used. For cross compilation, images from `rust-cross` are typically used by default. This can be overridden by specifying the `container` input.
+| `manylinux`          | Build                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2_17`, `2_28`, etc. | In a container for that glibc version. The wheel installs on systems with this glibc or a newer one.                                                                                                     |
+| `musllinux_1_2`      | The same for musl targets, used by Alpine Linux.                                                                                                                                                         |
+| `auto`               | In the container in **bold** below. maturin tags a glibc wheel with the oldest version it's compatible with.                                                                                             |
+| `off`                | On the runner itself. The wheel gets a plain `linux` tag, which PyPI rejects for most architectures.                                                                                                     |
+| not set              | `auto` for the `publish` command, and on x86_64 runners when `target` is a Linux target other than x86_64 or i686. Otherwise on the runner itself, so the wheel may need a glibc as new as the runner's. |
 
-These are all the default containers. Each runs on its runner without QEMU. The `auto` image is the one for
-`manylinux: auto`, which is also the default on x86_64 runners for a Linux target of another architecture when there's
-no `manylinux` input.
+`2014` is the old name of `2_17`, and `2010` of `2_12` ([PEP 600](https://peps.python.org/pep-0600/)), so `2014`,
+`manylinux2014`, `2_17` and `manylinux_2_17` all mean the same. If you're not sure which version to pick, start with the
+oldest one listed for your target and move to a newer one only when something doesn't build.
+
+These targets have default containers. The version `auto` uses is in **bold**, an empty cell means the wheel is built on
+the runner, and ✅ means PyPI accepts wheels for the target.
+
+| Target                           | PyPI | x86_64 runner              | aarch64 runner       | riscv64 runner    |
+| -------------------------------- | ---- | -------------------------- | -------------------- | ----------------- |
+| `aarch64-unknown-linux-gnu`      | ✅    | **2_17**, 2_24, 2_28       | **2_17**, 2_28, 2_34 |                   |
+| `armv7-unknown-linux-gnueabihf`  | ✅    | **2_17**, 2_24, 2_28       | **2_17**, 2_28       |                   |
+| `i686-unknown-linux-gnu`         | ✅    | **2_17**, 2_24, 2_28, 2_34 | **2_17**             |                   |
+| `loongarch64-unknown-linux-gnu`  | ❌    | **2_36**                   | **2_36**             |                   |
+| `powerpc64-unknown-linux-gnu`    | ✅    | **2_17**                   | **2_17**             |                   |
+| `powerpc64le-unknown-linux-gnu`  | ✅    | **2_17**, 2_24, 2_28       | **2_17**, 2_28       |                   |
+| `riscv64gc-unknown-linux-gnu`    | ✅    | **2_31**, 2_39             | **2_31**, 2_39       | **2_39**          |
+| `s390x-unknown-linux-gnu`        | ✅    | **2_17**, 2_24, 2_28       | **2_17**, 2_28       |                   |
+| `x86_64-unknown-linux-gnu`       | ✅    | **2_17**, 2_24, 2_28, 2_34 | **2_17**, 2_28       |                   |
+| `aarch64-unknown-linux-musl`     | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `arm-unknown-linux-musleabi`     | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `arm-unknown-linux-musleabihf`   | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `armv5te-unknown-linux-musleabi` | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `armv7-unknown-linux-musleabi`   | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `armv7-unknown-linux-musleabihf` | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `i586-unknown-linux-musl`        | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `i686-unknown-linux-musl`        | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `loongarch64-unknown-linux-musl` | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `powerpc64-unknown-linux-musl`   | ❌    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `powerpc64le-unknown-linux-musl` | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+| `riscv64gc-unknown-linux-musl`   | ✅    | **musllinux_1_2**          | **musllinux_1_2**    | **musllinux_1_2** |
+| `x86_64-unknown-linux-musl`      | ✅    | **musllinux_1_2**          | **musllinux_1_2**    |                   |
+
+`target` also takes short names like `x86_64`, `aarch64` or `armv7`. They mean the glibc target, or the musl one when
+`manylinux` is a `musllinux` version.
+
+`musllinux_1_1` uses the same containers as `musllinux_1_2` and only changes the wheel's tag. The full list below shows
+which targets have it.
+
+The `2_24` images are no longer updated, so prefer `2_17` or `2_28`. For x86_64 and i686 they also need an explicit
+interpreter, like `-i python3.10` in `args`.
+
+You can still build wheels for the targets marked ❌ and host them outside PyPI:
+
+* `arm-*`, `armv5te-*` and `powerpc64-unknown-linux-musl` have no `musllinux` tag, so the build fails unless you add
+  `--compatibility linux` to `args` for a plain `linux` tag. PyPI does accept `linux_armv6l`, the one `arm-*` wheels get,
+  but it doesn't say which libc the wheel needs, so use it there only for statically linked executables.
+* `armv7-unknown-linux-musleabi` wheels get the same tag as `armv7-unknown-linux-musleabihf` ones, but use the soft-float
+  ABI, so don't upload extension modules built for it.
+* `loongarch64-*` wheels have proper tags, but PyPI [doesn't accept them yet](https://github.com/pypi/warehouse/issues/21019).
+
+<details>
+<summary>All default container images</summary>
+
+None of these images needs QEMU: the `pypa` ones build natively, and the `rust-cross` and `messense` ones cross-compile. The
+`2010` images are too old for rustup, which needs glibc 2.17, so builds in them fail.
 
 | Target                           | Runner          | `manylinux`                        | Default container                                   |
 | -------------------------------- | --------------- | ---------------------------------- | --------------------------------------------------- |
@@ -118,12 +177,14 @@ no `manylinux` input.
 | `x86_64-unknown-linux-gnu`       | aarch64         | 2_28                               | ghcr.io/rust-cross/manylinux_2_28-cross:x86_64      |
 | `x86_64-unknown-linux-musl`      | x86_64, aarch64 | auto, musllinux_1_1, musllinux_1_2 | ghcr.io/rust-cross/rust-musl-cross:x86_64-musl      |
 
-You can override it by supplying the `container` input. A Linux target or `manylinux` version without a default
+</details>
+
+To use another image, set the `container` input. A Linux target or `manylinux` version without a default
 container builds on the runner itself, as with `container: off`, so the runner needs a C compiler and linker for the
 target, for example through maturin's `--zig`. Targets for other platforms (macOS, Windows, and Android with the NDK in
 `ANDROID_NDK_ROOT`) always build on the runner.
 
-If you use wish to use an official manylinux image for a different architecture from the runner, you will need to
+If you wish to use an official manylinux image for a different architecture from the runner, you will need to
 set up QEMU before using this action, for example
 
 ```yaml
