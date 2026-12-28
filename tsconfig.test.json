@@ -7,5 +7,10 @@
     "outDir": "build-test",
     "rootDir": "."
   },
-  "include": ["src/cargo-portable.ts", "src/containers.ts", "__tests__/*.ts"]
+  "include": [
+    "src/cargo-portable.ts",
+    "src/containers.ts",
+    "src/host-artifacts.ts",
+    "__tests__/*.ts"
+  ]
 }
