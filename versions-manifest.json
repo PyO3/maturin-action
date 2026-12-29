@@ -3,6 +3,132 @@
     "files": [
       {
         "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-aarch64-apple-darwin.tar.gz",
+        "filename": "maturin-aarch64-apple-darwin.tar.gz",
+        "platform": "darwin",
+        "sha256": "ebde9d70b2ddb90d2f6612172ec2cbde900ca8eed1044ee71b67bc1502a87191"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-x86_64-apple-darwin.tar.gz",
+        "filename": "maturin-x86_64-apple-darwin.tar.gz",
+        "platform": "darwin",
+        "sha256": "2f7dc3fa7114a3a7078b45d4091e505dba783eb604be7ec5a821466202077561"
+      },
+      {
+        "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-aarch64-unknown-linux-musl.tar.gz",
+        "filename": "maturin-aarch64-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "1f9692049b8f20a0d8b9eb4c4d5c4cc4edfa91026df711d775ab3c2d0f2104a6"
+      },
+      {
+        "arch": "riscv64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-riscv64gc-unknown-linux-musl.tar.gz",
+        "filename": "maturin-riscv64gc-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "6aa7da1dadffacea4ed288682162e93fa9e033c3d3114c5cc463a1746a1a5b17"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-x86_64-unknown-linux-musl.tar.gz",
+        "filename": "maturin-x86_64-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "694350d6f5d0fb3922240ddfa991679e5f854b1cd0b4bd3014e5dddeff32ee15"
+      },
+      {
+        "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-aarch64-pc-windows-msvc.zip",
+        "filename": "maturin-aarch64-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "096908e0e7879752b848b60fd491138b7ce5c85598a4a620b94a63ae53351c2d"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-x86_64-pc-windows-msvc.zip",
+        "filename": "maturin-x86_64-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "5d32d88cb9c6c646965ddbf3034e5dd7d873a60796492c850359311bf41100fc"
+      },
+      {
+        "arch": "x86",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.3/maturin-i686-pc-windows-msvc.zip",
+        "filename": "maturin-i686-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "4260835af99f3fb1305753a31414e891c9f4e11eeb7f0b8958c95e6ccf4fa536"
+      }
+    ],
+    "release_url": "https://github.com/PyO3/maturin/releases/tag/v1.17.3",
+    "stable": true,
+    "version": "1.17.3"
+  },
+  {
+    "files": [
+      {
+        "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-aarch64-apple-darwin.tar.gz",
+        "filename": "maturin-aarch64-apple-darwin.tar.gz",
+        "platform": "darwin",
+        "sha256": "7bb4effb1bc4fe9c57221d5f5505d239b1e316814d8e961c49718cc62492c93c"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-x86_64-apple-darwin.tar.gz",
+        "filename": "maturin-x86_64-apple-darwin.tar.gz",
+        "platform": "darwin",
+        "sha256": "de871d444875dceccb77822b21eedb11090bd4c9b8fd75fa04444cf02b08897b"
+      },
+      {
+        "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-aarch64-unknown-linux-musl.tar.gz",
+        "filename": "maturin-aarch64-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "dd0ba1e67fee559f5a007fd25eccfab334baf2f042a88318366dc47814786652"
+      },
+      {
+        "arch": "riscv64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-riscv64gc-unknown-linux-musl.tar.gz",
+        "filename": "maturin-riscv64gc-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "6a30138ab8d3a24d7d541570f84a5da690d5274323931b39949119dc2d4bb94f"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-x86_64-unknown-linux-musl.tar.gz",
+        "filename": "maturin-x86_64-unknown-linux-musl.tar.gz",
+        "platform": "linux",
+        "sha256": "ede9230e0c6d55d1bb16091783f596de0c79834e620f5915eb01b23a3a1b6653"
+      },
+      {
+        "arch": "arm64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-aarch64-pc-windows-msvc.zip",
+        "filename": "maturin-aarch64-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "f79cb599b9df4275837baf6112fd9b7a959dd5b33f09e897654b7e7572225ad4"
+      },
+      {
+        "arch": "x64",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-x86_64-pc-windows-msvc.zip",
+        "filename": "maturin-x86_64-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "ef133bd813330be4a7a6a3ac241dd98b05a2a02870e1b301f5c3ee249dd0939a"
+      },
+      {
+        "arch": "x86",
+        "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.2/maturin-i686-pc-windows-msvc.zip",
+        "filename": "maturin-i686-pc-windows-msvc.zip",
+        "platform": "win32",
+        "sha256": "abc7ca3af3ca110ca2619df42ae262d810622cd96b4db8a62d3c7eb012a48d28"
+      }
+    ],
+    "release_url": "https://github.com/PyO3/maturin/releases/tag/v1.17.2",
+    "stable": true,
+    "version": "1.17.2"
+  },
+  {
+    "files": [
+      {
+        "arch": "arm64",
         "download_url": "https://github.com/PyO3/maturin/releases/download/v1.17.1/maturin-aarch64-apple-darwin.tar.gz",
         "filename": "maturin-aarch64-apple-darwin.tar.gz",
         "platform": "darwin",
